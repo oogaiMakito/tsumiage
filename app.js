@@ -5,14 +5,14 @@
 (() => {
   const KEY = 'tsumiage.v1';
 
-  // ── 3つの「なぜ」（2026-11-10 に本人が了承した言葉が初期値。地図の画面で書き直せる） ──
+  // ── 3つの「なぜ」。答えの文章はアプリに入れず、各端末の設定(S.why)にだけ持つ ──
   const WHYS = [
     { k: 'indep', q: 'なぜ、50代で独立を目指すのか', feel: '自分で決める',
-      a: '前の会社では、組織の都合で自分が消耗し続けた。50代は「何かを起こしていく人間」になりたい。退職金のない会社に入るので、会社に頼らず自分の価値で立っていたい。' },
+      a: '' },
     { k: 'team', q: 'なぜ、チームで働く環境を探し、作るのか', feel: '人とつながる',
-      a: '「1人で全部抱える」のが自分のいちばんの弱点。前の会社で、チームの稼働率が136%で回らなくなるのを見た。信頼し、尊敬しあえるチームでなければ、大きなことは起こせない。' },
+      a: '' },
     { k: 'path', q: 'なぜ、経営とPMの道を歩むのか', feel: 'できるようになる',
-      a: 'チームを守るには、気合いではなく仕組みと数字が要る。前の会社の組織の課題を自分なりに解いてみて、それを本当に動かせる立場に立ちたいと思った。' },
+      a: '' },
   ];
   // 通過点からの道（キャリアビジョン/通過点からの道_TODO.md）のフェーズ
   const PHASES = [
@@ -21,7 +21,8 @@
     { n: 2, name: '小さく試す', from: '2028-01-01', to: '2029-12-31', goal: 'AI・DX案件で小さなチームを率いる。サービスの仮説を手作業で試す' },
     { n: 3, name: '仲間と形にする', from: '2030-01-01', to: '2032-12-31', goal: '仲間と役割を分け、最初の有償のお客様をつくる' },
   ];
-  const FIFTY = '2032-12-23';
+  // 50歳になる日も、各端末の設定(S.why.fifty)にだけ持つ
+  const fiftyDate = () => (S.why && /^\d{4}-\d{2}-\d{2}$/.test(S.why.fifty || '') ? S.why.fifty : '');
   const STEP_IDEAS = ['外を10分歩く', 'PMの用語を1つ読む', 'PMBOKを1ページ読む', '過去の案件で「自分が決めたこと」を1つ書く', '今日は早めに寝る'];
   // 3段階の調子。これまでの気分（1〜5）と同じ欄に入れる
   const FEELS = [{ v: 2, label: 'しんどい' }, { v: 3, label: 'ふつう' }, { v: 4, label: 'いける' }];
@@ -249,7 +250,9 @@
   }
 
   // ── データの読み書き ──
-  const whyText = k => (S.why && S.why[k]) || WHYS.find(w => w.k === k).a;
+  const whyText = k => (S.why && S.why[k]) || '';
+  const whyEmpty = '<span class="why-empty">まだ言葉がありません。「なぜ」の画面の「自分の言葉で書く」から書いてください。</span>';
+  const whyHtml = k => (whyText(k) ? escBr(whyText(k)) : whyEmpty);
   const letter = () => (S.why && S.why.letter) || '';
   const day = (k = ymd()) => (S.mood || {})[k] || {};
   function setDay(patch, k = ymd()) {
@@ -358,7 +361,7 @@
       <section class="card why-card" data-tone="blue">
         <p class="hand-cap">today's why</p>
         <h2 class="why-q">${esc(w.q)}</h2>
-        <p class="why-a">${escBr(whyText(w.k))}</p>
+        <p class="why-a">${whyHtml(w.k)}</p>
         <p class="meta"><span class="pill">${esc(w.feel)}</span><a class="link" href="#/why">3つのなぜと地図を見る</a></p>
       </section>
 
@@ -398,23 +401,27 @@
   // ── 画面：なぜ（3つのなぜと地図） ──
   function viewWhy() {
     const p = phaseNow();
-    const left = daysBetween(ymd(), FIFTY);
+    const fifty = fiftyDate();
+    const left = fifty ? daysBetween(ymd(), fifty) : 0;
     return `
       ${head('なぜ、この道を行くのか', '迷ったら、ここに戻る。言葉は自分のものに書き直してよい。', 'my north star')}
       <section class="card vision" data-tone="blue">
         <p class="vision-text scribble">${esc(S.vision)}</p>
-        <p class="meta">50歳（2032年12月）まで、あと${left > 0 ? `${Math.floor(left / 365)}年${Math.floor((left % 365) / 30)}か月` : '0日'}</p>
+        ${fifty ? `<p class="meta">50歳（${fifty.slice(0, 4)}年${+fifty.slice(5, 7)}月）まで、あと${left > 0 ? `${Math.floor(left / 365)}年${Math.floor((left % 365) / 30)}か月` : '0日'}</p>` : ''}
+        <details class="edit"><summary>${fifty ? '50歳になる日を変える' : '50歳になる日を入れる（この端末にだけ保存）'}</summary>
+          <form class="form" data-form="fifty"><label>50歳になる日<input type="date" name="fifty" value="${esc(fifty)}"></label>
+            <div class="row"><button class="btn">保存する</button></div></form></details>
       </section>
       ${WHYS.map((w, i) => `<section class="card why-item">
         <p class="why-num">${i + 1}</p>
         <div class="why-body">
           <h2 class="why-q">${esc(w.q)}</h2>
-          <p class="why-a">${escBr(whyText(w.k))}</p>
+          <p class="why-a">${whyHtml(w.k)}</p>
           <p class="meta"><span class="pill">${esc(w.feel)}</span></p>
-          <details class="edit"><summary>自分の言葉で書き直す</summary>
+          <details class="edit"${whyText(w.k) ? '' : ' open'}><summary>${whyText(w.k) ? '自分の言葉で書き直す' : '自分の言葉で書く'}</summary>
             <form class="form" data-form="why" data-k="${w.k}">
               <textarea name="a" rows="4">${esc(whyText(w.k))}</textarea>
-              <div class="row"><button class="btn">保存する</button>${S.why && S.why[w.k] ? `<button type="button" class="btn-quiet" data-act="why-reset" data-k="${w.k}">はじめの言葉に戻す</button>` : ''}</div>
+              <div class="row"><button class="btn">保存する</button></div>
             </form></details>
         </div></section>`).join('')}
 
@@ -461,7 +468,6 @@
       <details${open ? ' open' : ''}><summary>解説を読む</summary>
         <p>${escBr(t.body)}</p>
         ${t.tip ? `<h4>現場のツボ</h4><p>${esc(t.tip)}</p>` : ''}
-        ${t.work ? `<h4>Web制作の経験でいうと</h4><p>${esc(t.work)}</p>` : ''}
         <p class="meta"><a class="link" href="${claudeUrl(termPrompt(t.t))}" target="_blank" rel="noopener">Claudeにもっと聞く</a></p>
       </details></article>`;
   }
@@ -479,7 +485,7 @@
         <div class="flash">
           <p class="term-subj">${esc(t.s)}</p>
           <p class="flash-name">${esc(t.t)}</p>
-          ${card.open ? `<p class="term-one">${esc(t.one)}</p><p>${escBr(t.body)}</p>${t.work ? `<h4>Web制作の経験でいうと</h4><p>${esc(t.work)}</p>` : ''}
+          ${card.open ? `<p class="term-one">${esc(t.one)}</p><p>${escBr(t.body)}</p>
             <div class="row"><button class="btn" data-act="rev" data-ok="1">わかった</button><button class="btn-line" data-act="rev" data-ok="0">あやしい</button></div>`
           : '<p class="meta">どんな意味か、頭の中で説明してみてから開く。</p><div class="row"><button class="btn" data-act="flip">答えを見る</button><button class="btn-quiet" data-act="skip">ほかの語にする</button></div>'}
         </div>
@@ -636,9 +642,6 @@
       case 'flip': card.open = true; render(); break;
       case 'skip': card = { id: nextCard(), open: false }; render(); break;
       case 'rev': review(card.id, el.dataset.ok === '1'); card = { id: nextCard(), open: false }; render(); break;
-      case 'why-reset': {
-        const w = { ...S.why }; delete w[el.dataset.k]; S.why = w; touchSettings(); save(); render(); break;
-      }
       case 'sync-now': syncNow({ manual: true }); break;
       case 'sync-off':
         if (!confirm('この端末の同期をやめます。記録はこの端末に残ります。')) return;
@@ -707,6 +710,8 @@
       case 'step': setDay({ step: d.step.trim(), done: false, rest: false }); render(); break;
       case 'why':
         S.why = { ...S.why, [f.dataset.k]: d.a.trim() }; touchSettings(); save(); render(); toast('自分の言葉にしました。'); break;
+      case 'fifty':
+        S.why = { ...S.why, fifty: d.fifty || '' }; touchSettings(); save(); render(); toast('保存しました。'); break;
       case 'letter':
         S.why = { ...S.why, letter: d.letter.trim() }; touchSettings(); save(); render(); toast('残しました。しんどい日に届きます。'); break;
       case 'facts':

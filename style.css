@@ -245,3 +245,4 @@ dialog .term { border: 0; padding-top: 0; }
 .form label input, .form label textarea { font-weight: 400; }
 .search input:focus-visible { outline: none; }
 .search:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.why-empty { color: var(--sub); font-size: 14px; }
